@@ -1,10 +1,13 @@
 // assets/model_search.js
 /*
- * 역할: 3페이지 검색창(영역 2)과 결과 목록(영역 3)을 브라우저 안에서 동작시킨다.
+ * 역할: 차량 모델 검색창과 결과 목록을 브라우저 안에서 동작시킨다.
+ *       (3페이지 영역 2·3, 5페이지 영역 3·4에서 같이 쓴다)
  *       - 초성(ㅂㅊ), 완성 글자(벤츠), 조합 중인 글자(벤ㅊ, 쏘레, 카닙), 영어(gle, my→Model Y)를 찾는다.
  *       - 브랜드와 모델명을 한 줄("벤츠 E-Class")로 보고 찾고, 결과는 판매 순위 순서로 보여준다.
  *       - 맞은 글자를 강조하고, ↑ ↓ Enter Esc와 마우스로 고른다.
  *       - 고르면 setTriggerValue("selected", 모델 코드)로 파이썬에 알린다.
+ *       - 5페이지용 옵션: data.inUse(비교 중인 모델 코드 목록)에 든 모델은 '비교 중' 표시를 붙이고,
+ *         data.align === "left"이면 검색창을 왼쪽에 붙인다. 옵션이 없으면 3페이지와 똑같이 동작한다.
  * 누가 부르나: ui/model_search.py가 읽어서 st.components.v2.component(js=...)로 등록한다.
  * DB가 바뀌면 고칠 곳: 없음
  *   (파이썬이 넘기는 표준 이름 model_code, model_name, brand_name, segment_name, min_price, max_price, rank만 쓴다)
@@ -157,15 +160,21 @@ function metaText(m) {
   return [m.segment_name, price].filter(Boolean).join(" · ");
 }
 
-/** 결과 한 줄(li) HTML */
-function optionHtml(result, k, active) {
+/**
+ * 결과 한 줄(li) HTML
+ * @param {Set<number>} inUse 이미 비교 중인 모델 코드 (5페이지만. 3페이지는 빈 Set)
+ */
+function optionHtml(result, k, active, inUse) {
   const m = result.item.model;
+  // NOTE: 비교 중인 차도 고를 수는 있다. 파이썬(ui/compare_board.py)이 "이미 비교 중" 알림을 띄운다.
+  const used = inUse.has(m.model_code);
+  const tag = used ? '<span class="ms-tag">비교 중</span>' : "";
   const rank = m.rank != null ? `<span class="ms-rank">${escapeHtml(m.rank)}위</span>` : '<span class="ms-rank ms-rank--none">순위 없음</span>';
   const brand = highlight(m.brand_name, result.hits, 0);
   const model = highlight(m.model_name, result.hits, result.item.nameOffset);
   return (
-    `<li class="ms-option" role="option" id="ms-opt-${k}" data-k="${k}" aria-selected="${k === active}">` +
-    `${rank}<span class="ms-name"><span class="ms-brand">${brand}</span><span class="ms-model">${model}</span></span>` +
+    `<li class="ms-option${used ? " ms-option--used" : ""}" role="option" id="ms-opt-${k}" data-k="${k}" aria-selected="${k === active}">` +
+    `${rank}<span class="ms-name"><span class="ms-brand">${brand}</span><span class="ms-model">${model}</span>${tag}</span>` +
     `<span class="ms-meta">${escapeHtml(metaText(m))}</span></li>`
   );
 }
@@ -188,6 +197,7 @@ function createState(root) {
     list: root.querySelector(".ms-list"),
     count: root.querySelector(".ms-count"),
     index: [],
+    inUse: new Set(), // 5페이지: 이미 비교 중인 모델 코드
     results: [],
     active: -1,
     composing: false, // 한글 조합 중인지
@@ -208,7 +218,7 @@ function renderResults(st) {
   st.active = st.results.length ? 0 : -1;
   st.count.textContent = st.results.length ? `검색 결과 ${st.results.length}개 · 판매 순위순` : "";
   st.list.innerHTML = st.results.length
-    ? st.results.map((r, k) => optionHtml(r, k, st.active)).join("")
+    ? st.results.map((r, k) => optionHtml(r, k, st.active, st.inUse)).join("")
     : `<li class="ms-empty">‘${escapeHtml(raw.trim())}’와 맞는 모델이 없습니다</li>`;
   st.wrap.classList.add("ms--open");
   st.input.setAttribute("aria-expanded", "true");
@@ -326,7 +336,7 @@ function bindEvents(st) {
 /**
  * Streamlit이 부르는 진입점. 처음 그릴 때와, 파이썬이 넘기는 data가 바뀔 때마다 불린다.
  * @param {object} component Streamlit이 넘기는 객체 { data, parentElement, setTriggerValue }
- *   data = { models: [...], placeholder: "..." }
+ *   data = { models: [...], placeholder: "...", inUse: [모델 코드...], align: "center" | "left" }
  */
 export default function (component) {
   const { data, parentElement, setTriggerValue } = component;
@@ -340,5 +350,8 @@ export default function (component) {
   st.index = buildIndex(data && data.models);
   st.send = (code) => setTriggerValue("selected", code);
   st.input.placeholder = (data && data.placeholder) || "";
+  // NOTE: 5페이지 옵션. 칸이 바뀔 때마다 파이썬이 새 inUse를 넘기므로 여기서 매번 갱신한다.
+  st.inUse = new Set((data && data.inUse) || []);
+  st.wrap.classList.toggle("ms--left", Boolean(data && data.align === "left"));
   if (st.wrap.classList.contains("ms--open")) renderResults(st);
 }

@@ -3,6 +3,7 @@
 역할: 3페이지 아래쪽을 그린다. 왼쪽 차량 사진(영역 4), 오른쪽 차량 정보(영역 5),
       고른 모델이 없을 때의 안내 상자(영역 6).
 누가 부르나: views/tab3.py
+            ui/compare_board.py (5페이지 차량 비교가 build_photo_html·build_spec_rows를 같이 쓴다)
 DB가 바뀌면 고칠 곳: 없음 (repository.get_model_detail()이 주는 표준 이름만 쓴다)
   표준 이름: model_code, model_name, brand_name, segment_name, min_price, max_price,
             fuel_type, fuel_efficiency, min_cc, max_cc, image_url
@@ -95,8 +96,8 @@ def _efficiency_html(efficiency: str | None) -> str:
 
 
 # ── 4. 차량 사진 ──
-def _photo_html(url: str | None, alt: str) -> str:
-    """차량 사진 칸 HTML을 만든다. URL이 없으면 자리 표시 상자를 만든다.
+def build_photo_html(url: str | None, alt: str) -> str:
+    """차량 사진 칸 HTML을 만든다. URL이 없으면 자리 표시 상자를 만든다. (3·5페이지 공용)
 
     Args:
         url: 차량 이미지 URL (image_url).
@@ -112,6 +113,26 @@ def _photo_html(url: str | None, alt: str) -> str:
 
 
 # ── 5. 차량 정보 ──
+def build_spec_rows(detail: dict[str, Any]) -> list[tuple[str, str]]:
+    """정보표 다섯 줄(항목명, 값 HTML)을 만든다. (3·5페이지 공용)
+
+    Args:
+        detail: repository.get_model_detail()의 결과.
+
+    Returns:
+        [(항목명, 값 HTML), ...] 순서: 차종 · 가격 · 연료 타입 · 연비 · 배기량.
+    """
+    # NOTE: 3페이지와 5페이지가 같은 항목·같은 표기 규칙을 쓰도록 한곳에서만 만든다.
+    segment = escape(detail["segment_name"]) if detail["segment_name"] else _missing_html()
+    return [
+        ("차종", segment),
+        ("가격", _range_html(detail["min_price"], detail["max_price"], PRICE_UNIT)),
+        ("연료 타입", _fuel_html(detail["fuel_type"])),
+        ("연비", _efficiency_html(detail["fuel_efficiency"])),
+        ("배기량", _range_html(detail["min_cc"], detail["max_cc"], CC_UNIT)),
+    ]
+
+
 def _spec_row(label: str, value_html: str) -> str:
     """정보표 한 줄(항목명 | 값) HTML.
 
@@ -134,14 +155,7 @@ def _info_html(detail: dict[str, Any]) -> str:
     Returns:
         HTML 문자열(한 줄).
     """
-    segment = escape(detail["segment_name"]) if detail["segment_name"] else _missing_html()
-    rows = [
-        _spec_row("차종", segment),
-        _spec_row("가격", _range_html(detail["min_price"], detail["max_price"], PRICE_UNIT)),
-        _spec_row("연료 타입", _fuel_html(detail["fuel_type"])),
-        _spec_row("연비", _efficiency_html(detail["fuel_efficiency"])),
-        _spec_row("배기량", _range_html(detail["min_cc"], detail["max_cc"], CC_UNIT)),
-    ]
+    rows = [_spec_row(label, value_html) for label, value_html in build_spec_rows(detail)]
     # NOTE: st.markdown은 들여쓴 HTML을 코드 블록으로 보므로 한 줄로 이어 붙인다.
     return (
         '<div class="car-info">'
@@ -165,7 +179,7 @@ def render_model_detail(detail: dict[str, Any]) -> None:
     with st.container(key=f"car-detail-{detail['model_code']}"):
         photo_col, info_col = st.columns(DETAIL_WIDTHS, gap="large")
         with photo_col:
-            st.markdown(_photo_html(detail["image_url"], detail["model_name"] or ""), unsafe_allow_html=True)
+            st.markdown(build_photo_html(detail["image_url"], detail["model_name"] or ""), unsafe_allow_html=True)
         with info_col:
             st.markdown(_info_html(detail), unsafe_allow_html=True)
 

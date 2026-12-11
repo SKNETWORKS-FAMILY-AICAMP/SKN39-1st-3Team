@@ -1,11 +1,13 @@
 # ui/model_search.py
 """
-역할: 3페이지 검색창(영역 2)과 결과 목록(영역 3)을 그린다.
+역할: 차량 모델 검색창과 결과 목록을 그린다. (3페이지 영역 2·3, 5페이지 영역 3·4에서 같이 쓴다)
       실제 검색·강조·키보드 동작은 브라우저에서 돈다(assets/model_search.js).
-      모델을 고르면 그 모델 코드를 st.session_state[SELECTED_MODEL_KEY]에 넣는다.
-누가 부르나: views/tab3.py
+      모델을 고르면 on_pick(모델 코드)를 부른다. on_pick을 주지 않으면 3페이지 동작대로
+      st.session_state[SELECTED_MODEL_KEY]에 모델 코드를 넣는다.
+누가 부르나: views/tab3.py, views/tab5.py
 DB가 바뀌면 고칠 곳: 없음 (repository.get_search_models()가 주는 표준 이름만 쓴다)
 """
+from collections.abc import Callable, Iterable
 from pathlib import Path
 from typing import Any
 
@@ -16,8 +18,11 @@ from config.navigation import SELECTED_MODEL_KEY
 
 ASSET_DIR: Path = Path(__file__).resolve().parent.parent / "assets"
 COMPONENT_NAME: str = "car_model_search"  # NOTE: 앱 안에서 하나뿐인 이름이어야 한다.
-COMPONENT_KEY: str = "model-search"
+COMPONENT_KEY: str = "model-search"  # NOTE: 3페이지 기본 키. 5페이지는 다른 키를 넘긴다.
+BOX_KEY: str = "model-search-box"  # NOTE: style.css가 이 키로 결과 목록을 위로 띄운다.
 PLACEHOLDER: str = "브랜드·모델명 검색 (예: ㅂㅊ, 벤츠, 쏘렌, gle)"
+ALIGN_CENTER: str = "center"  # 3페이지: 검색창 가운데 정렬
+ALIGN_LEFT: str = "left"  # 5페이지: 제목 아래 왼쪽 정렬
 
 # NOTE: 브라우저로 보내는 컬럼. JS(assets/model_search.js)가 이 표준 이름을 쓴다.
 PAYLOAD_COLUMNS: list[str] = [
@@ -80,35 +85,64 @@ def _to_payload(models: pd.DataFrame) -> list[dict[str, Any]]:
 
 
 # ── 2·3. 검색창 + 결과 목록 ──
-def _on_select() -> None:
-    """검색 결과에서 모델을 골랐을 때 불린다. 고른 모델 코드를 저장한다.
+def _select_detail_model(model_code: int) -> None:
+    """3페이지 기본 동작: 고른 모델 코드를 SELECTED_MODEL_KEY에 저장한다.
 
     Args:
-        없음
+        model_code: 고른 모델 코드.
 
     Returns:
         None
     """
-    # NOTE: 컴포넌트의 값은 st.session_state[COMPONENT_KEY]["selected"]에 들어온다. (1.68에서 확인)
-    selected = st.session_state[COMPONENT_KEY].get("selected")
+    st.session_state[SELECTED_MODEL_KEY] = model_code
+
+
+def _on_select(key: str, on_pick: Callable[[int], None]) -> None:
+    """검색 결과에서 모델을 골랐을 때 불린다. 고른 모델 코드를 on_pick에 넘긴다.
+
+    Args:
+        key: 컴포넌트 키. 고른 값이 st.session_state[key]["selected"]에 들어 있다.
+        on_pick: 모델 코드(int)를 받아 처리하는 함수.
+
+    Returns:
+        None
+    """
+    # NOTE: 컴포넌트의 값은 st.session_state[key]["selected"]에 들어온다. (1.68에서 확인)
+    selected = st.session_state[key].get("selected")
     if selected is not None:
-        st.session_state[SELECTED_MODEL_KEY] = int(selected)
+        on_pick(int(selected))
 
 
-def render_model_search(models: pd.DataFrame) -> None:
-    """검색창과 결과 목록을 그린다. 고르면 SELECTED_MODEL_KEY가 바뀌고 페이지가 다시 그려진다.
+def render_model_search(
+    models: pd.DataFrame,
+    *,
+    key: str = COMPONENT_KEY,
+    box_key: str = BOX_KEY,
+    on_pick: Callable[[int], None] | None = None,
+    in_use: Iterable[int] = (),
+    align: str = ALIGN_CENTER,
+) -> None:
+    """검색창과 결과 목록을 그린다. 고르면 on_pick이 불리고 페이지가 다시 그려진다.
 
     Args:
         models: repository.get_search_models()의 결과(판매 순위 순서).
+        key: 컴포넌트 키. 페이지마다 다르게 준다.
+        box_key: 검색창을 감싸는 상자 키(style.css가 결과 목록을 위로 띄울 때 쓴다).
+        on_pick: 고른 모델 코드를 받는 함수. None이면 3페이지 동작(SELECTED_MODEL_KEY 저장).
+        in_use: 결과 목록에 '비교 중'으로 표시할 모델 코드들. (5페이지용)
+        align: 검색창 정렬. ALIGN_CENTER(3페이지) 또는 ALIGN_LEFT(5페이지).
 
     Returns:
         None
     """
     mount = _register_component()
-    # NOTE: 콜백은 페이지를 다시 그리기 전에 실행된다. 그래서 아래 영역 4·5가 바로 새 모델로 그려진다.
-    with st.container(key="model-search-box"):
-        mount(
-            key=COMPONENT_KEY,
-            data={"models": _to_payload(models), "placeholder": PLACEHOLDER},
-            on_selected_change=_on_select,
-        )
+    pick = on_pick or _select_detail_model
+    data = {
+        "models": _to_payload(models),
+        "placeholder": PLACEHOLDER,
+        "inUse": [int(code) for code in in_use],  # NOTE: JS가 이 코드들에 '비교 중' 표시를 붙인다.
+        "align": align,
+    }
+    # NOTE: 콜백은 페이지를 다시 그리기 전에 실행된다. 그래서 아래 영역이 바로 새 값으로 그려진다.
+    with st.container(key=box_key):
+        mount(key=key, data=data, on_selected_change=lambda: _on_select(key, pick))

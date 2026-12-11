@@ -1,5 +1,5 @@
 /* assets/model_search.css
- * 역할: 3페이지 검색창(영역 2)과 결과 목록(영역 3)의 모양.
+ * 역할: 차량 모델 검색창과 결과 목록의 모양. (3페이지 영역 2·3, 5페이지 영역 3·4 공용)
  * 누가 부르나: ui/model_search.py가 읽어서 st.components.v2.component(css=...)로 등록한다.
  * DB가 바뀌면 고칠 곳: 없음
  *
@@ -174,4 +174,27 @@
 @media (max-width: 600px) {
   .ms-option { grid-template-columns: 44px minmax(0, 1fr); }
   .ms-meta { display: none; }
+}
+
+/* ── 5페이지 옵션 (data.align · data.inUse) ── */
+/* 왼쪽 정렬: 5페이지는 제목·설명 바로 아래에 붙인다 (.ms--left는 model_search.js가 붙인다) */
+.ms--left {
+  margin: 0;
+}
+.ms--left .ms-hint {
+  margin-left: 4px;
+  text-align: left;
+}
+/* 이미 비교 중인 모델: 모델명을 흐리게 + '비교 중' 알약 */
+.ms-option--used .ms-model {
+  color: var(--ink-500);
+}
+.ms-tag {
+  margin-left: 8px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--primary-weak);
+  color: var(--primary);
+  font-size: var(--fs-small);
+  font-weight: 700;
 }
