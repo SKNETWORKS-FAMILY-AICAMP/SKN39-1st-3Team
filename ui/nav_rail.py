@@ -1,6 +1,8 @@
 # ui/nav_rail.py
 """
 역할: 왼쪽 아이콘 탭(레일)을 사이드바에 그리고, 현재 페이지 탭을 강조한다.
+      레일은 접었다 펼 수 있다. 접기(«)·펼치기(» 메뉴) 버튼은 Streamlit 기본 사이드바 버튼이고,
+      모양은 assets/style.css의 "1-1", "1-2" 구역에서 입힌다. (그래서 이 파일에는 버튼 코드가 없다)
 누가 부르나: app.py
 DB가 바뀌면 고칠 곳: 없음
 """
@@ -28,6 +30,7 @@ def render_nav_rail(
         None
     """
     # ── 1. 왼쪽 탭 ──
+    # NOTE: 탭 이름·아이콘·순서는 config/navigation.py의 NAV_ITEMS에서만 바꾼다.
     with st.sidebar, st.container(key="nav-rail"):
         for page, item in entries:
             is_active = page.url_path == current.url_path

@@ -56,18 +56,92 @@ section[data-testid="stSidebar"] {
   max-width: var(--rail-width) !important;
   background: var(--surface);
   border-right: 1px solid var(--line);
+  overflow: hidden;
+  transition: width .25s ease, min-width .25s ease, max-width .25s ease;
 }
-/* NOTE: 레일은 접지 않으므로 접기 버튼·리사이즈 손잡이를 숨긴다 (testid는 1.68 기준) */
-[data-testid="stSidebarHeader"],
-[data-testid="stSidebarCollapseButton"],
+/* NOTE: 접힌 상태. Streamlit은 접을 때 data-collapsed="true"를 붙이고 옆으로 밀어낸다.
+   위에서 폭을 120px로 고정했기 때문에, 접혔을 때는 폭을 0으로 풀어야 빈자리가 남지 않는다. (1.68 기준, 확인함) */
+section[data-testid="stSidebar"][data-collapsed="true"] {
+  width: 0 !important;
+  min-width: 0 !important;
+  max-width: 0 !important;
+  border-right: 0;
+}
+/* NOTE: 폭 조절 손잡이는 쓰지 않는다 (레일 폭은 --rail-width로만 정한다) */
 [data-testid="stSidebarResizeHandle"] {
   display: none !important;
 }
 [data-testid="stSidebarContent"] {
   padding: 0 !important;
 }
+
+/* ── 1-1. 접기 버튼 « (레일 오른쪽 위) ── */
+[data-testid="stSidebarHeader"] {
+  display: flex !important;
+  justify-content: flex-end;
+  align-items: center;
+  height: auto;
+  margin: 0;
+  padding: 16px 14px 0 14px;
+}
+[data-testid="stLogoSpacer"] {
+  display: none;
+}
+/* NOTE: Streamlit은 이 버튼을 마우스를 올렸을 때만 보여준다. 항상 보이게 한다. */
+[data-testid="stSidebarCollapseButton"] {
+  display: flex !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+}
+[data-testid="stSidebarCollapseButton"] button,
+[data-testid="stExpandSidebarButton"] {
+  height: 40px;
+  min-width: 40px;
+  padding: 0 8px;
+  border: 1px solid var(--line) !important;
+  border-radius: 12px;
+  background: var(--surface) !important;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+[data-testid="stSidebarCollapseButton"] button:hover,
+[data-testid="stExpandSidebarButton"]:hover {
+  background: var(--surface-2) !important;
+}
+[data-testid="stSidebarCollapseButton"] [data-testid="stIconMaterial"],
+[data-testid="stExpandSidebarButton"] [data-testid="stIconMaterial"] {
+  font-size: 22px;
+  color: var(--ink-500);
+}
+
+/* ── 1-2. 펼치기 버튼 » 메뉴 (접혔을 때 화면 왼쪽 위) ── */
+[data-testid="stExpandSidebarButton"] {
+  margin: 16px 0 0 16px;
+  padding: 0 14px 0 10px;
+}
+/* NOTE: 버튼이 흰 패널 테두리에 걸치지 않도록, 접혔을 때만 패널을 버튼 높이만큼(52px) 아래로 내린다 */
+.stApp:has(section[data-testid="stSidebar"][data-collapsed="true"]) [data-testid="stMainBlockContainer"] {
+  margin-top: 68px;
+}
+/* NOTE: 메인 페이지는 스크롤이 없어야 하므로, 내린 만큼 패널 높이를 줄인다 */
+.stApp:has(section[data-testid="stSidebar"][data-collapsed="true"]) [data-testid="stMainBlockContainer"]:has(.hero) {
+  min-height: calc(100vh - 84px);
+}
+/* DESIGN: 아이콘만 있으면 무슨 버튼인지 알기 어려워 '메뉴' 글자를 붙인다 */
+[data-testid="stExpandSidebarButton"]::after {
+  content: "메뉴";
+  font-family: var(--font);
+  font-size: var(--fs-small);
+  font-weight: 600;
+  color: var(--ink-900);
+}
+
+/* ── 1-3. 탭 목록 ── */
 [data-testid="stSidebarUserContent"] {
-  padding: 22vh 14px 24px 14px !important;
+  /* NOTE: 위 접기 버튼(높이 56px)만큼 빼서, 탭 위치는 예전과 같게 둔다 */
+  padding: max(16px, calc(22vh - 56px)) 14px 24px 14px !important;
 }
 .st-key-nav-rail {
   gap: 12px;
@@ -102,6 +176,7 @@ section[data-testid="stSidebar"] {
   font-size: var(--fs-small);
   font-weight: 600;
   color: var(--ink-900);
+  white-space: nowrap;  /* NOTE: '차량 비교'가 두 줄로 갈리지 않게 */
 }
 /* 현재 페이지 탭 */
 .st-key-nav-active [data-testid="stPageLink-NavLink"],

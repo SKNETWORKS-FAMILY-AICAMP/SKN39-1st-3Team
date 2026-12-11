@@ -17,13 +17,13 @@ class NavItem(TypedDict):
 
 
 # NOTE: 첫 번째 항목이 기본(메인) 페이지다. 순서가 곧 탭 순서다.
-# TODO: 탭2~5 이름·파일은 페이지가 정해지면 바꾼다.
+# DESIGN: 아이콘은 Streamlit 기본 Material Symbols(Rounded) 이름이다. 선택된 탭은 style.css에서 채운 모양으로 바뀐다.
 NAV_ITEMS: list[NavItem] = [
-    {"key": "home", "file": "views/home.py", "label": "탭1", "icon": ":material/home:"},
-    {"key": "tab2", "file": "views/tab2.py", "label": "탭2", "icon": ":material/search:"},
-    {"key": "tab3", "file": "views/tab3.py", "label": "탭3", "icon": ":material/settings:"},
-    {"key": "tab4", "file": "views/tab4.py", "label": "탭4", "icon": ":material/favorite:"},
-    {"key": "tab5", "file": "views/tab5.py", "label": "탭5", "icon": ":material/person:"},
+    {"key": "home", "file": "views/home.py", "label": "차추천", "icon": ":material/recommend:"},
+    {"key": "tab2", "file": "views/tab2.py", "label": "랭킹", "icon": ":material/leaderboard:"},
+    {"key": "tab3", "file": "views/tab3.py", "label": "차 정보", "icon": ":material/directions_car:"},
+    {"key": "tab4", "file": "views/tab4.py", "label": "FAQ", "icon": ":material/help:"},
+    {"key": "tab5", "file": "views/tab5.py", "label": "차량 비교", "icon": ":material/compare_arrows:"},
 ]
 
 # ── 페이지 간 전달 값 ──
