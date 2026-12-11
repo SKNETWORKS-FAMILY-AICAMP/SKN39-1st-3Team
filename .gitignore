@@ -8,6 +8,7 @@ __pycache__/
 .env
 .env.*
 !.env.example
+.streamlit/secrets.toml
 
 # 운영체제 임시 파일
 .DS_Store
