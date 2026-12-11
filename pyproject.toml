@@ -1,0 +1,17 @@
+[project]
+name = "python-practice"
+version = "0.1.0"
+requires-python = ">=3.13.17"
+dependencies = [
+    "beautifulsoup4>=4.15.0",
+    "mysql-connector-python>=26.10.0",
+    "pandas>=3.1.2",
+    "requests>=2.34.2",
+    "selenium>=4.55.0",
+    "streamlit>=1.68.0",
+]
+
+[dependency-groups]
+dev = [
+    "ipykernel>=7.4.0",
+]
