@@ -1,0 +1,27 @@
+# 이 파일은 Streamlit을 활용한 GUI 구현의 초안이다.
+
+## 1. 메인 페이지
+
+- 배경 및 글자 색
+-- 메인 배경: 하얀색 배경(#FFFFFF) 
+-- 보조 배경: 연한 회색(#F8F9FA)
+-- 본문 글자: 어두운 파랑(#111827)
+-- 보조 글자: 연한 회색(#6B7280)
+-- 테두리: 밝은 회색(#E5E7EB)
+
+- 글꼴: Suit (메인 폴더에 font_suit 폴더 존재)
+
+- 폰트 크기
+-- 제목: 28~32px
+-- 부제목: 20px
+-- 본문: 15~16px
+-- 작은 글씨: 13px
+
+
+
+
+
+추가 옵션 링크: 아직은 구현하지 않는다.
+https://readdy.ai/website-templates/interactive-car-scene-special-effects
+
+

@@ -1,0 +1,37 @@
+# .streamlit/config.toml
+# 역할: Streamlit 기본 테마(흰색 테마 토큰)와 글꼴(SUIT)을 정한다.
+# 누가 부르나: Streamlit이 실행될 때 자동으로 읽는다.
+# DB가 바뀌면 고칠 곳: 없음
+
+[client]
+# NOTE: 기본 사이드바 페이지 목록을 숨기고, ui/nav_rail.py의 아이콘 탭만 쓴다.
+showSidebarNavigation = false
+toolbarMode = "minimal"
+
+[server]
+# NOTE: static/ 폴더의 글꼴 파일(SUIT)을 브라우저에 내려주려면 필요하다.
+enableStaticServing = true
+
+[theme]
+base = "light"
+# DESIGN: 페이지 바탕 = 푸른 회색. 안쪽 콘텐츠 패널의 흰색은 style.css에서 입힌다.
+backgroundColor = "#EEF2F7"
+secondaryBackgroundColor = "#F8F9FA"
+textColor = "#111827"
+primaryColor = "#2F6BFF"
+borderColor = "#E5E7EB"
+# DESIGN: SUIT (static/fonts/SUIT-Variable.woff2, 가변 글꼴이라 굵기 100~900 모두 사용)
+font = "SUIT, sans-serif"
+baseFontSize = 16
+
+[[theme.fontFaces]]
+family = "SUIT"
+url = "app/static/fonts/SUIT-Variable.woff2"
+weight = "100 900"
+
+[theme.sidebar]
+# DESIGN: 카드·사이드바 #FFFFFF
+backgroundColor = "#FFFFFF"
+secondaryBackgroundColor = "#F8F9FA"
+textColor = "#111827"
+borderColor = "#E5E7EB"
