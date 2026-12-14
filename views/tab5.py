@@ -3,6 +3,7 @@
 역할: 5페이지(탭5) 차량 비교. 왼쪽 위 제목·설명, 그 아래 검색창(3페이지와 같은 검색창),
       그 아래 왼쪽·가운데·오른쪽 3칸 비교판을 보여준다.
       검색에서 차를 고르면 맨 왼쪽 빈 칸부터 채우고, ✕로 빼면 그 칸만 빈다.
+      빈 칸의 + 를 누르면 검색창에 커서가 가고 전체 차량이 판매 순위대로 펼쳐진다.
 누가 부르나: app.py의 st.navigation
 DB가 바뀌면 고칠 곳: 없음 (data/repository.py의 get_…() 함수만 부른다)
 """
@@ -12,6 +13,7 @@ import streamlit as st
 
 from data.repository import get_model_detail, get_search_models
 from ui.compare_board import (
+    OPEN_SEARCH_SELECTOR,
     add_to_slots,
     get_slot_codes,
     init_compare_state,
@@ -68,6 +70,7 @@ def _render_search_row(codes: list[int | None]) -> None:
                 on_pick=add_to_slots,
                 in_use=in_use,
                 align=ALIGN_LEFT,
+                open_on=OPEN_SEARCH_SELECTOR,  # NOTE: 빈 칸(+)을 누르면 순위 목록을 연다.
             )
         with count_col:
             render_slot_count(len(in_use))

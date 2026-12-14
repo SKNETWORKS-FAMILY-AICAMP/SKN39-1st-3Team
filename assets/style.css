@@ -13,8 +13,8 @@
   --ink-900: #111827;
   --ink-500: #6B7280;
   --line: #E5E7EB;
-  --hero: #FFFFFF;
-  --hero-ink: #111827;
+  --hero: #101F3C;     /* DESIGN: 메인 히어로 남색 바탕. 시안 B 승인으로 흰색에서 변경(2026-12-14) */
+  --hero-ink: #FFFFFF; /* DESIGN: 히어로 위 글자는 흰색 (시안 B 승인) */
   --primary: #2F6BFF;
   --primary-weak: #EAF0FF;
   --up: #E5484D;
@@ -26,6 +26,8 @@
   --font: "SUIT", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif;
   --fs-title: 32px;   /* DESIGN: 제목 28~32px. 메인 제목을 더 크게 하려면 이 값만 바꾼다(승인 필요) */
   --fs-sub: 20px;     /* DESIGN: 부제목 20px (ui 계획.txt). 5페이지 비교 칸의 모델명에 쓴다(승인됨) */
+  --fs-hero: 26px;    /* DESIGN: 메인 히어로 한 줄 소개 (시안 B 승인값) */
+  --fs-section: 28px; /* DESIGN: 메인 '주요 기능' 섹션 제목 (제목 28~32px 범위) */
   --fs-body: 16px;
   --fs-small: 13px;
 
@@ -191,58 +193,146 @@ section[data-testid="stSidebar"][data-collapsed="true"] {
   font-weight: 700;
 }
 
-/* ── 2~4. 메인 히어로 ── */
-/* NOTE: 메인 페이지만 스크롤이 안 생기게, 감싸는 영역의 위·아래 여백을 줄인다 */
+/* ══ 메인 페이지 (views/home.py, ui/hero.py, ui/home_features.py) ══ */
+
+/* NOTE: 메인 패널은 화면 높이에 맞추고, 위·아래 여백만 시안대로 둔다 */
 [data-testid="stMainBlockContainer"]:has(.hero) {
-  padding-top: 0;
-  padding-bottom: 0;
+  padding-top: 40px;
+  padding-bottom: 40px;
   box-sizing: border-box;
   min-height: calc(100vh - 32px);  /* 패널이 화면 높이에 딱 맞게 (위아래 여백 16px씩) */
 }
+/* NOTE: 넓은 화면에서 히어로(비율 고정)가 너무 커지지 않도록 폭을 묶는다 */
+.st-key-home-page {
+  width: 100%;
+  max-width: 1180px;
+  margin: 0 auto;
+}
+
+/* ── 2. 히어로: 배경 사진(남색 바탕 + 오른쪽 자동차)을 자르지 않고 원래 비율로 깐다 ── */
 .hero {
   display: flex;
-  flex-direction: column;
   align-items: center;
-  padding-top: 14vh;
-  background: var(--hero);
-  color: var(--hero-ink);
-  text-align: center;
+  aspect-ratio: 1163 / 375;  /* NOTE: hero_bg.jpg 원본 비율. 사진을 바꾸면 이 값도 맞춘다 */
+  min-height: 300px;
+  border-radius: 24px;
+  overflow: hidden;
+  background-color: var(--hero);
+  background-position: right center;
+  background-size: cover;
+  background-repeat: no-repeat;
 }
-.hero__title {
+.hero__body {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 22px;
+  padding: 0 58px;
+}
+/* NOTE: 배경 사진 설명은 화면에는 숨기고 화면 낭독기만 읽게 한다 */
+.hero__sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+/* ── 2-1. 로고 ── */
+.hero__logo {
+  display: block;
+  width: 240px;
+  max-width: 100%;
+  height: auto;
+}
+/* ── 2-2. 한 줄 소개 (Streamlit 기본 h1 크기·여백·앵커 아이콘을 덮어쓴다) ── */
+.hero h1.hero__tagline {
   margin: 0;
+  padding: 0;
   font-family: var(--font);
-  font-size: var(--fs-title);
+  font-size: var(--fs-hero);
   font-weight: 800;
-  line-height: 1.2;
+  line-height: 1.3;
   letter-spacing: -0.02em;
   color: var(--hero-ink);
 }
-.hero__subtitle {
-  margin: 12px 0 0 0;
-  font-size: var(--fs-body);
-  color: var(--ink-500);
+.hero h1.hero__tagline a {
+  display: none;
 }
-/* NOTE: 사진 높이를 화면 높이(vh)에 묶어서 어떤 화면에서도 한 화면에 들어오게 한다 */
-.hero__image {
-  display: block;
-  width: auto;
-  max-width: 100%;
-  height: auto;
-  max-height: 46vh;
-  object-fit: contain;
-  margin-top: 4vh;
+
+/* ── 3. 주요 기능 제목 ── */
+.feature-section h2.feature-title {
+  margin: 28px 0 12px 0;  /* NOTE: 아래 카드와 떨어지게 (시안 간격) */
+  padding: 0;
+  font-family: var(--font);
+  font-size: var(--fs-section);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--ink-900);
 }
-.hero__image--empty {
+.feature-section h2.feature-title a {
+  display: none;
+}
+
+/* ── 4. 기능 카드 (카드 전체 클릭은 아래 "5·6. 카드 전체 클릭" 규칙을 같이 쓴다) ── */
+.feature-card {
+  box-sizing: border-box;
+  min-height: 190px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 24px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+  transition: border-color .15s ease, background .15s ease, transform .15s ease;
+}
+.feature-card__top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+}
+.feature-card__icon {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: min(100%, 1040px);
-  height: 46vh;
-  border: 1px dashed var(--line);
-  border-radius: var(--radius);
-  background: var(--surface-2);
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: var(--primary-weak);
+  color: var(--primary);
+}
+.feature-card__icon svg {
+  width: 22px;
+  height: 22px;
+}
+.feature-card__go {
   color: var(--ink-500);
-  font-size: var(--fs-small);
+}
+.feature-card__go svg {
+  width: 20px;
+  height: 20px;
+}
+.feature-card .feature-card__title {
+  margin: 6px 0 0 0;
+  font-size: var(--fs-sub);
+  font-weight: 800;
+  color: var(--ink-900);
+}
+.feature-card .feature-card__desc {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.55;
+  color: var(--ink-500);
+}
+/* DESIGN: 마우스를 올리면 테두리·화살표가 포인트색, 카드가 살짝 뜬다 (시안과 같음) */
+[class*="st-key-clickable-feature-"]:hover .feature-card {
+  border-color: var(--primary);
+  background: var(--surface);
+  transform: translateY(-2px);
+}
+[class*="st-key-clickable-feature-"]:hover .feature-card__go {
+  color: var(--primary);
 }
 
 /* ══ 2페이지 판매 랭킹 (views/tab2.py, ui/rank_filters.py, ui/podium.py) ══ */
@@ -1054,6 +1144,19 @@ section[data-testid="stSidebar"][data-collapsed="true"] {
   border-radius: 20px;
   background: var(--surface-2);
   text-align: center;
+  cursor: pointer;  /* NOTE: 누르면 검색창의 순위 목록이 열린다 (assets/model_search.js) */
+  transition: border-color 0.15s, background 0.15s;
+}
+/* 마우스를 올리거나 Tab으로 고르면 포인트색 테두리 + 선택 배경 */
+.cmp-slot--empty:hover,
+.cmp-slot--empty:focus-visible {
+  border-color: var(--primary);
+  background: var(--primary-weak);
+  outline: none;
+}
+.cmp-slot--empty:hover .cmp-slot__plus,
+.cmp-slot--empty:focus-visible .cmp-slot__plus {
+  border-color: var(--primary);
 }
 .cmp-slot__plus {
   display: flex;

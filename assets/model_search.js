@@ -7,7 +7,11 @@
  *       - 맞은 글자를 강조하고, ↑ ↓ Enter Esc와 마우스로 고른다.
  *       - 고르면 setTriggerValue("selected", 모델 코드)로 파이썬에 알린다.
  *       - 5페이지용 옵션: data.inUse(비교 중인 모델 코드 목록)에 든 모델은 '비교 중' 표시를 붙이고,
- *         data.align === "left"이면 검색창을 왼쪽에 붙인다. 옵션이 없으면 3페이지와 똑같이 동작한다.
+ *         data.align === "left"이면 검색창을 왼쪽에 붙인다.
+ *       - 5페이지용 옵션: data.openOn(예: "[data-ms-open]")에 맞는 요소(빈 칸의 + 상자)를 누르면
+ *         검색창에 커서를 옮기고, 검색어 없이 전체 모델을 판매 순위대로 펼친다(= '순위 목록 모드').
+ *         글자를 입력하면 그때부터는 평소처럼 검색 결과로 바뀐다.
+ *       옵션이 없으면 3페이지와 똑같이 동작한다.
  * 누가 부르나: ui/model_search.py가 읽어서 st.components.v2.component(js=...)로 등록한다.
  * DB가 바뀌면 고칠 곳: 없음
  *   (파이썬이 넘기는 표준 이름 model_code, model_name, brand_name, segment_name, min_price, max_price, rank만 쓴다)
@@ -198,6 +202,9 @@ function createState(root) {
     count: root.querySelector(".ms-count"),
     index: [],
     inUse: new Set(), // 5페이지: 이미 비교 중인 모델 코드
+    openOn: null, // 5페이지: 누르면 순위 목록을 펼치는 요소의 CSS 선택자 (없으면 기능 꺼짐)
+    browse: false, // 순위 목록 모드인지 (검색어가 비어 있어도 전체 목록을 보여준다)
+    blurTimer: 0, // blur 뒤 목록 닫기 예약 (순위 목록을 펼칠 때 취소한다)
     results: [],
     active: -1,
     composing: false, // 한글 조합 중인지
@@ -212,11 +219,15 @@ function renderResults(st) {
   const raw = st.input.value;
   st.wrap.classList.toggle("ms--has", raw.length > 0);
   const q = toUnits(raw).map((u) => u.c);
-  if (!q.length) return closeList(st);
+  if (!q.length && !st.browse) return closeList(st);
   // NOTE: 파이썬이 이미 판매 순위 순서로 넘기므로 찾은 순서가 곧 순위 순서다.
-  st.results = st.index.map((item) => ({ item, hits: matchItem(item, q) })).filter((r) => r.hits);
+  //       순위 목록 모드에서 검색어가 비어 있으면 전체 모델을 그대로(=순위대로) 보여준다. 강조할 글자는 없다.
+  st.results = q.length
+    ? st.index.map((item) => ({ item, hits: matchItem(item, q) })).filter((r) => r.hits)
+    : st.index.map((item) => ({ item, hits: new Set() }));
   st.active = st.results.length ? 0 : -1;
-  st.count.textContent = st.results.length ? `검색 결과 ${st.results.length}개 · 판매 순위순` : "";
+  const label = q.length ? "검색 결과" : "전체";
+  st.count.textContent = st.results.length ? `${label} ${st.results.length}개 · 판매 순위순` : "";
   st.list.innerHTML = st.results.length
     ? st.results.map((r, k) => optionHtml(r, k, st.active, st.inUse)).join("")
     : `<li class="ms-empty">‘${escapeHtml(raw.trim())}’와 맞는 모델이 없습니다</li>`;
@@ -238,8 +249,9 @@ function setActive(st, k) {
   else if (top + el.offsetHeight > st.list.scrollTop + st.list.clientHeight) st.list.scrollTop = top + el.offsetHeight - st.list.clientHeight;
 }
 
-/** 결과 목록을 닫는다. */
+/** 결과 목록을 닫는다. 순위 목록 모드도 함께 끝낸다. */
 function closeList(st) {
+  st.browse = false;
   st.wrap.classList.remove("ms--open");
   st.input.setAttribute("aria-expanded", "false");
   st.input.removeAttribute("aria-activedescendant");
@@ -296,6 +308,41 @@ function onKeyDown(st, e) {
   runKey(st, key);
 }
 
+// ── 4-1. 순위 목록 모드 (5페이지: 빈 칸의 + 를 눌렀을 때) ──
+/** 검색창에 커서를 옮기고, 검색어를 비운 뒤 전체 모델을 판매 순위대로 펼친다. */
+function openBrowse(st) {
+  clearTimeout(st.blurTimer); // NOTE: 직전 blur가 예약한 '목록 닫기'가 방금 연 목록을 닫지 않게 한다.
+  st.input.value = "";
+  st.wrap.classList.remove("ms--has");
+  st.browse = true;
+  st.input.focus();
+  renderResults(st);
+  st.list.scrollTop = 0; // 1위부터 보이게
+}
+
+/** 문서 전체의 클릭·키 입력 중 openOn 요소를 누른 것만 골라 openBrowse를 부른다. */
+function bindOpener(st) {
+  const hit = (e) => (st.openOn && e.target.closest ? e.target.closest(st.openOn) : null);
+  const onMouseDown = (e) => {
+    // NOTE: 페이지를 옮겨 컴포넌트가 사라졌으면 스스로 이벤트를 뗀다.
+    if (!st.root.isConnected) return document.removeEventListener("mousedown", onMouseDown, true);
+    if (!hit(e)) return;
+    e.preventDefault(); // NOTE: 누르는 순간 검색창 포커스가 빠지지 않게 한다. (빠지면 blur가 목록을 닫는다)
+    openBrowse(st);
+  };
+  const onKey = (e) => {
+    if (!st.root.isConnected) return document.removeEventListener("keydown", onKey, true);
+    if ((e.key === "Enter" || e.key === " ") && hit(e)) {
+      e.preventDefault(); // 키보드(Tab으로 고른 뒤 Enter·스페이스)로도 열 수 있게
+      openBrowse(st);
+    }
+  };
+  // NOTE: 빈 칸은 st.markdown으로 그린 일반 HTML이라 컴포넌트 밖에 있다. 그래서 document에 붙인다.
+  //       capture 단계(true)로 받아 Streamlit이 이벤트를 막아도 먼저 받게 한다.
+  document.addEventListener("mousedown", onMouseDown, true);
+  document.addEventListener("keydown", onKey, true);
+}
+
 /** 입력창·목록에 이벤트를 한 번만 붙인다. */
 function bindEvents(st) {
   const { input, list } = st;
@@ -314,7 +361,7 @@ function bindEvents(st) {
   input.addEventListener("keydown", (e) => onKeyDown(st, e));
   input.addEventListener("focus", () => { if (input.value.trim()) renderResults(st); });
   // NOTE: 목록을 누르는 순간 blur가 먼저 와서 목록이 닫히지 않게 조금 늦게 닫는다.
-  input.addEventListener("blur", () => setTimeout(() => closeList(st), 120));
+  input.addEventListener("blur", () => { st.blurTimer = setTimeout(() => closeList(st), 120); });
   list.addEventListener("mousemove", (e) => {
     const el = e.target.closest(".ms-option");
     if (el && Number(el.dataset.k) !== st.active) setActive(st, Number(el.dataset.k));
@@ -336,7 +383,8 @@ function bindEvents(st) {
 /**
  * Streamlit이 부르는 진입점. 처음 그릴 때와, 파이썬이 넘기는 data가 바뀔 때마다 불린다.
  * @param {object} component Streamlit이 넘기는 객체 { data, parentElement, setTriggerValue }
- *   data = { models: [...], placeholder: "...", inUse: [모델 코드...], align: "center" | "left" }
+ *   data = { models: [...], placeholder: "...", inUse: [모델 코드...], align: "center" | "left",
+ *            openOn: "[data-ms-open]" | null }
  */
 export default function (component) {
   const { data, parentElement, setTriggerValue } = component;
@@ -345,6 +393,7 @@ export default function (component) {
   if (!holder.__msState) {
     holder.__msState = createState(parentElement);
     bindEvents(holder.__msState);
+    bindOpener(holder.__msState);
   }
   const st = holder.__msState;
   st.index = buildIndex(data && data.models);
@@ -353,5 +402,6 @@ export default function (component) {
   // NOTE: 5페이지 옵션. 칸이 바뀔 때마다 파이썬이 새 inUse를 넘기므로 여기서 매번 갱신한다.
   st.inUse = new Set((data && data.inUse) || []);
   st.wrap.classList.toggle("ms--left", Boolean(data && data.align === "left"));
+  st.openOn = (data && data.openOn) || null; // NOTE: 3페이지는 넘기지 않으므로 + 기능이 꺼져 있다.
   if (st.wrap.classList.contains("ms--open")) renderResults(st);
 }

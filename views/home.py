@@ -1,11 +1,23 @@
 # views/home.py
 """
-역할: 메인 페이지(탭1). 제목·부제목·자동차 이미지를 보여준다.
+역할: 메인 페이지(탭1). 히어로(로고 · 한 줄 소개 · 배경 사진)와 주요 기능 카드 3개를 보여준다.
+      카드를 누르면 랭킹(tab2) · 차 정보(tab3) · 차량 비교(tab5) 탭으로 이동한다.
 누가 부르나: app.py의 st.navigation (기본 페이지)
 DB가 바뀌면 고칠 곳: 없음 (DB 데이터를 쓰지 않는다)
 """
-from settings import HOME_IMAGE_ALT, HOME_IMAGE_URL, HOME_SUBTITLE, HOME_TITLE
+import streamlit as st
+
+from config.navigation import HOME_FEATURES
+from settings import (
+    HOME_FEATURE_TITLE,
+    HOME_IMAGE_ALT,
+    HOME_IMAGE_URL,
+    HOME_LOGO_ALT,
+    HOME_LOGO_URL,
+    HOME_TAGLINE,
+)
 from ui.hero import render_hero
+from ui.home_features import render_features
 
 
 def render() -> None:
@@ -17,8 +29,12 @@ def render() -> None:
     Returns:
         None
     """
-    # ── 2~4. 제목 · 부제목 · 자동차 이미지 ──
-    render_hero(HOME_TITLE, HOME_SUBTITLE, HOME_IMAGE_URL, HOME_IMAGE_ALT)
+    # NOTE: 넓은 화면에서 히어로가 지나치게 커지지 않도록 폭을 묶는 상자. (style.css의 .st-key-home-page)
+    with st.container(key="home-page"):
+        # ── 2. 히어로 (2-1 로고 · 2-2 한 줄 소개 · 2-3 배경 사진) ──
+        render_hero(HOME_LOGO_URL, HOME_LOGO_ALT, HOME_TAGLINE, HOME_IMAGE_URL, HOME_IMAGE_ALT)
+        # ── 3~4. 주요 기능 제목 · 기능 카드 ──
+        render_features(HOME_FEATURE_TITLE, HOME_FEATURES)
 
 
 render()

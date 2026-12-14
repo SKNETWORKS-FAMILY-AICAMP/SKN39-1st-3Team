@@ -3,7 +3,7 @@
 역할: 5페이지(차량 비교) 아래쪽을 그리고, 비교 칸 3개의 상태를 관리한다.
       - 영역 5: 초기화 버튼 + 선택 개수("초기화 | 비교 중 2 / 3")
       - 영역 6: 비교판 (6-1 사진 + ✕ 빼기 / 6-2 브랜드·모델명 / 6-3 제원 표)
-      - 영역 7: 빈 칸 안내 상자
+      - 영역 7: 빈 칸 안내 상자 — 누르면 검색창에 커서가 가고 전체 차량이 판매 순위대로 펼쳐진다
       - 영역 8: 알림(st.toast) — 3대가 꽉 찼거나, 이미 비교 중인 차를 골랐을 때
       칸 상태는 st.session_state[SLOTS_KEY] = [모델 코드 | None] × 3 (왼쪽·가운데·오른쪽)이다.
 누가 부르나: views/tab5.py
@@ -26,7 +26,10 @@ MISSING: str = "정보 없음"
 FULL_NOTICE: str = "비교는 최대 3대까지예요. 한 대를 빼고 다시 골라 주세요."
 DUPLICATE_NOTICE: str = "이미 비교 중인 차량이에요."
 EMPTY_TITLE: str = "차량 추가"
-EMPTY_TEXT: str = "위 검색창에서 브랜드나 모델을 고르세요"
+EMPTY_TEXT: str = "눌러서 판매 순위대로 고르거나, 위 검색창에 입력하세요"
+# NOTE: 빈 칸에 붙이는 표시 속성. 검색 컴포넌트(model_search.js)가 이 선택자로 클릭을 알아챈다.
+OPEN_SEARCH_ATTR: str = "data-ms-open"
+OPEN_SEARCH_SELECTOR: str = f"[{OPEN_SEARCH_ATTR}]"
 RESET_LABEL: str = "초기화"
 RESET_HELP: str = "비교 중인 차량을 모두 뺍니다"
 
@@ -168,7 +171,7 @@ def _filled_slot_html(detail: dict[str, Any], index: int) -> str:
 
 # ── 7. 빈 칸 ──
 def _empty_slot_html(index: int) -> str:
-    """빈 칸 안내 상자 HTML. (점선 상자 + "차량 추가")
+    """빈 칸 안내 상자 HTML. (점선 상자 + "차량 추가". 누르면 순위 목록이 열린다)
 
     Args:
         index: 칸 번호(0~2).
@@ -176,9 +179,12 @@ def _empty_slot_html(index: int) -> str:
     Returns:
         HTML 문자열(한 줄).
     """
-    label = escape(f"{SLOT_NAMES[index]} 칸: 비어 있음", quote=True)
+    label = escape(f"{SLOT_NAMES[index]} 칸에 차량 추가", quote=True)
+    # NOTE: 실제 동작(커서 이동·순위 목록)은 브라우저 안의 검색 컴포넌트가 한다. 파이썬은 다시 실행되지 않는다.
+    #       role·tabindex를 붙여 키보드(Tab → Enter·스페이스)로도 누를 수 있게 한다.
     return (
-        f'<section class="cmp-slot cmp-slot--empty" aria-label="{label}">'
+        f'<section class="cmp-slot cmp-slot--empty" {OPEN_SEARCH_ATTR}="{index}" '
+        f'role="button" tabindex="0" aria-label="{label}">'
         '<span class="cmp-slot__plus" aria-hidden="true">+</span>'
         f'<p class="cmp-slot__empty-title">{EMPTY_TITLE}</p>'
         f'<p class="cmp-slot__empty-text">{EMPTY_TEXT}</p></section>'

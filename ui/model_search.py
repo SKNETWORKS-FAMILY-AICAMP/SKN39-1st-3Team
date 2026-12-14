@@ -4,6 +4,8 @@
       실제 검색·강조·키보드 동작은 브라우저에서 돈다(assets/model_search.js).
       모델을 고르면 on_pick(모델 코드)를 부른다. on_pick을 주지 않으면 3페이지 동작대로
       st.session_state[SELECTED_MODEL_KEY]에 모델 코드를 넣는다.
+      open_on을 주면(5페이지) 그 선택자에 맞는 요소를 눌렀을 때 검색창에 커서가 가고
+      전체 모델이 판매 순위대로 펼쳐진다. 글자를 입력하면 평소처럼 검색된다.
 누가 부르나: views/tab3.py, views/tab5.py
 DB가 바뀌면 고칠 곳: 없음 (repository.get_search_models()가 주는 표준 이름만 쓴다)
 """
@@ -121,6 +123,7 @@ def render_model_search(
     on_pick: Callable[[int], None] | None = None,
     in_use: Iterable[int] = (),
     align: str = ALIGN_CENTER,
+    open_on: str | None = None,
 ) -> None:
     """검색창과 결과 목록을 그린다. 고르면 on_pick이 불리고 페이지가 다시 그려진다.
 
@@ -131,6 +134,7 @@ def render_model_search(
         on_pick: 고른 모델 코드를 받는 함수. None이면 3페이지 동작(SELECTED_MODEL_KEY 저장).
         in_use: 결과 목록에 '비교 중'으로 표시할 모델 코드들. (5페이지용)
         align: 검색창 정렬. ALIGN_CENTER(3페이지) 또는 ALIGN_LEFT(5페이지).
+        open_on: 누르면 순위 목록을 펼칠 요소의 CSS 선택자. (5페이지 빈 칸 +) None이면 기능 꺼짐.
 
     Returns:
         None
@@ -142,6 +146,7 @@ def render_model_search(
         "placeholder": PLACEHOLDER,
         "inUse": [int(code) for code in in_use],  # NOTE: JS가 이 코드들에 '비교 중' 표시를 붙인다.
         "align": align,
+        "openOn": open_on,  # NOTE: JS가 이 선택자에 맞는 요소의 클릭·Enter를 받아 순위 목록을 연다.
     }
     # NOTE: 콜백은 페이지를 다시 그리기 전에 실행된다. 그래서 아래 영역이 바로 새 값으로 그려진다.
     with st.container(key=box_key):
