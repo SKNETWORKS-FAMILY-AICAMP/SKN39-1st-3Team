@@ -746,9 +746,9 @@ section[data-testid="stSidebar"][data-collapsed="true"] {
 }
 .faq-brand {
   display: grid;
-  grid-template-columns: 32px minmax(0, 1fr);
+  grid-template-columns: 28px minmax(0, 1fr);
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   min-height: 56px;
   padding: 8px 14px;
   box-sizing: border-box;

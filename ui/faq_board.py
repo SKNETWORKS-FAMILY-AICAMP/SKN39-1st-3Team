@@ -343,7 +343,8 @@ def _go_page(page: int) -> None:
 
 
 def render_pager(total: int) -> None:
-    """페이지 번호 줄을 그린다. 번호는 10개씩(1~10, 11~20 …), 오른쪽에 '다음'.
+    """페이지 번호 줄을 그린다. 번호는 10개씩(1~10, 11~20 …).
+    앞 묶음이 있으면 왼쪽에 '이전'(앞 묶음의 마지막 페이지로), 뒤 묶음이 있으면 오른쪽에 '다음'(뒤 묶음의 첫 페이지로).
 
     Args:
         total: 걸러진 FAQ 전체 개수.
@@ -358,12 +359,13 @@ def render_pager(total: int) -> None:
     first = (page - 1) // PAGES_PER_BLOCK * PAGES_PER_BLOCK + 1
     last = min(first + PAGES_PER_BLOCK - 1, count)
     with st.container(key="faq-pager", horizontal=True, horizontal_alignment="center", gap="small"):
-        # NOTE: 11페이지 이후에서 앞 묶음으로 돌아갈 길이 없어서, 그때만 '이전'을 둔다.
+        # NOTE: '이전'·'다음'은 한 페이지가 아니라 묶음(10페이지)을 넘긴다. 넘길 묶음이 없으면 숨긴다.
         if first > 1:
             st.button("이전", key="faq-pager-prev", icon=":material/chevron_left:", type="tertiary",
                       on_click=_go_page, args=(first - 1,))
         for number in range(first, last + 1):
             st.button(str(number), key=f"faq-pager-{number}", type="primary" if number == page else "tertiary",
                       on_click=_go_page, args=(number,))
-        st.button("다음", key="faq-pager-next", icon=":material/chevron_right:", icon_position="right",
-                  type="tertiary", disabled=page >= count, on_click=_go_page, args=(page + 1,))
+        if last < count:
+            st.button("다음", key="faq-pager-next", icon=":material/chevron_right:", icon_position="right",
+                      type="tertiary", on_click=_go_page, args=(last + 1,))

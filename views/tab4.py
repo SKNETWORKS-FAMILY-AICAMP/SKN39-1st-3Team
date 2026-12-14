@@ -28,7 +28,8 @@ from ui.faq_board import (
 )
 from ui.faq_search import render_faq_search
 
-BRAND_COLUMN_WIDTHS: list[float] = [2.4, 7.6]  # NOTE: 목업과 같은 브랜드 : FAQ 비율
+# NOTE: 브랜드 목록 폭(px). 처음 카드 폭(약 238px)의 2/3. 브랜드명(르노코리아)이 한 줄로 들어가는 폭이다.
+BRAND_LIST_WIDTH: int = 160
 EMPTY_MESSAGE: str = "FAQ 데이터가 없습니다."
 
 
@@ -118,12 +119,13 @@ def render() -> None:
     # ── 2. FAQ 검색창 + 결과 목록 ──
     render_faq_search(get_faqs())
 
-    left, right = st.columns(BRAND_COLUMN_WIDTHS, gap="large")
-    # ── 3. 브랜드 목록 ──
-    with left:
-        render_brand_list(brands)
-    with right:
-        _render_faq_area(st.session_state[BRAND_KEY], pinned)
+    # NOTE: 브랜드 목록은 고정 폭, FAQ 영역은 남은 폭 전체. 목록이 줄어든 만큼 FAQ 영역이 왼쪽으로 온다.
+    with st.container(key="faq-body", horizontal=True, wrap=False, gap="large"):
+        # ── 3. 브랜드 목록 ──
+        with st.container(key="faq-brand-col", width=BRAND_LIST_WIDTH):
+            render_brand_list(brands)
+        with st.container(key="faq-main-col"):
+            _render_faq_area(st.session_state[BRAND_KEY], pinned)
 
 
 render()
