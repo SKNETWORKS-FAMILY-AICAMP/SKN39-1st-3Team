@@ -1,0 +1,200 @@
+/* assets/model_search.css
+ * 역할: 차량 모델 검색창과 결과 목록의 모양. (3페이지 영역 2·3, 5페이지 영역 3·4 공용)
+ * 누가 부르나: ui/model_search.py가 읽어서 st.components.v2.component(css=...)로 등록한다.
+ * DB가 바뀌면 고칠 곳: 없음
+ *
+ * DESIGN: 색·글꼴·크기는 assets/style.css의 :root 토큰(var(--…))만 쓴다.
+ * NOTE: 이 CSS는 섀도 DOM 안에 들어간다. CSS 변수(--primary 등)는 섀도 DOM 안으로 그대로 이어져서 쓸 수 있다.
+ */
+
+/* ── 2. 검색창 ── */
+.ms {
+  position: relative;
+  max-width: 680px;
+  margin: 0 auto;
+  font-family: var(--font);
+  color: var(--ink-900);
+}
+.ms-box {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 52px;
+  padding: 0 18px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.ms-box:focus-within {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px var(--primary-weak);
+}
+.ms-icon {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  fill: var(--ink-500);
+}
+.ms-input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  outline: 0;
+  background: none;
+  font: inherit;
+  font-size: var(--fs-body);
+  color: var(--ink-900);
+}
+.ms-input::placeholder {
+  color: var(--ink-500);
+}
+/* 지우기(✕) 버튼: 검색어가 있을 때만 보인다 (.ms--has) */
+.ms-clear {
+  display: none;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--surface-2);
+  color: var(--ink-500);
+  font: inherit;
+  font-size: var(--fs-small);
+  cursor: pointer;
+}
+.ms--has .ms-clear {
+  display: block;
+}
+.ms-hint {
+  margin: 8px 0 0 0;
+  text-align: center;
+  font-size: var(--fs-small);
+  color: var(--ink-500);
+}
+.ms-hint kbd {
+  padding: 0 6px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface-2);
+  font: inherit;
+  font-weight: 700;
+  color: var(--ink-900);
+}
+
+/* ── 3. 결과 목록 ── */
+/* NOTE: 아래 내용(사진·정보) 위에 겹쳐 뜨도록 absolute로 띄운다 */
+.ms-panel {
+  display: none;
+  position: absolute;
+  top: 60px;
+  left: 0;
+  right: 0;
+  z-index: 20;
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: 0 12px 32px color-mix(in srgb, var(--ink-900) 10%, transparent);
+}
+.ms--open .ms-panel {
+  display: block;
+}
+.ms-count {
+  padding: 8px 12px 6px;
+  font-size: var(--fs-small);
+  color: var(--ink-500);
+}
+.ms-list {
+  max-height: 340px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+/* 한 줄: 순위 | 브랜드 + 모델명 | 차종 · 가격 */
+.ms-option {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 6px 12px;
+  border-radius: 12px;
+  cursor: pointer;
+}
+.ms-option[aria-selected="true"] {
+  background: var(--primary-weak);
+}
+.ms-rank {
+  font-size: var(--fs-small);
+  font-weight: 700;
+  color: var(--primary);
+  white-space: nowrap;
+}
+.ms-rank--none {
+  color: var(--ink-500);
+}
+.ms-name {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.ms-brand {
+  margin-right: 6px;
+  font-size: var(--fs-small);
+  color: var(--ink-500);
+}
+.ms-model {
+  font-weight: 700;
+}
+.ms-meta {
+  font-size: var(--fs-small);
+  color: var(--ink-500);
+  white-space: nowrap;
+}
+/* 맞은 글자 강조: 포인트색 + 밑줄 (배경색 없이) */
+.ms mark {
+  background: none;
+  color: var(--primary);
+  font-weight: 800;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+.ms-empty {
+  padding: 18px 12px;
+  text-align: center;
+  font-size: var(--fs-small);
+  color: var(--ink-500);
+}
+
+/* 좁은 화면: 오른쪽 차종·가격을 숨겨 모델명 자리를 넓힌다 */
+@media (max-width: 600px) {
+  .ms-option { grid-template-columns: 44px minmax(0, 1fr); }
+  .ms-meta { display: none; }
+}
+
+/* ── 5페이지 옵션 (data.align · data.inUse) ── */
+/* 왼쪽 정렬: 5페이지는 제목·설명 바로 아래에 붙인다 (.ms--left는 model_search.js가 붙인다) */
+.ms--left {
+  margin: 0;
+}
+.ms--left .ms-hint {
+  margin-left: 4px;
+  text-align: left;
+}
+/* 이미 비교 중인 모델: 모델명을 흐리게 + '비교 중' 알약 */
+.ms-option--used .ms-model {
+  color: var(--ink-500);
+}
+.ms-tag {
+  margin-left: 8px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--primary-weak);
+  color: var(--primary);
+  font-size: var(--fs-small);
+  font-weight: 700;
+}

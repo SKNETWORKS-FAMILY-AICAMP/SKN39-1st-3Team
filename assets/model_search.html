@@ -1,0 +1,26 @@
+<!--
+  assets/model_search.html
+  역할: 3페이지 검색창(영역 2)과 결과 목록(영역 3)의 뼈대 HTML. 내용은 model_search.js가 채운다.
+  누가 부르나: ui/model_search.py가 읽어서 st.components.v2.component(html=...)로 등록한다.
+  DB가 바뀌면 고칠 곳: 없음
+-->
+<div class="ms">
+  <!-- ── 2. 검색창 ── -->
+  <div class="ms-box">
+    <svg class="ms-icon" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M15.5 14h-.8l-.3-.3A6.5 6.5 0 1 0 14 15.5l.3.3v.8l5 5 1.5-1.5-5-5zm-6 0a4.5 4.5 0 1 1 0-9 4.5 4.5 0 0 1 0 9z"/>
+    </svg>
+    <!-- NOTE: role=combobox + aria-activedescendant로 화면 낭독기가 방향키로 고른 항목을 읽는다 -->
+    <input class="ms-input" type="text" autocomplete="off" spellcheck="false"
+      role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="ms-list"
+      aria-label="차량 모델 검색">
+    <button type="button" class="ms-clear" aria-label="검색어 지우기">✕</button>
+  </div>
+  <p class="ms-hint"><kbd>↑</kbd> <kbd>↓</kbd> 로 고르고 <kbd>Enter</kbd> · <kbd>Esc</kbd> 닫기</p>
+
+  <!-- ── 3. 결과 목록 (검색어가 있을 때만 열린다) ── -->
+  <div class="ms-panel">
+    <div class="ms-count"></div>
+    <ul class="ms-list" id="ms-list" role="listbox" aria-label="검색 결과"></ul>
+  </div>
+</div>
